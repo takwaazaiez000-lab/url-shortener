@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+  <p>Paste a long link, get a short one.</p>
+
+  <form class="create" method="post">
+    <input type="text" name="url" placeholder="https://example.com/very/long/link" required>
+    <input type="text" name="alias" placeholder="Custom alias (optional), e.g. my-cv">
+    <select name="expiry">
+      <option value="never">Never expires</option>
+      <option value="1h">Expires in 1 hour</option>
+      <option value="1d">Expires in 1 day</option>
+      <option value="7d">Expires in 7 days</option>
+      <option value="30d">Expires in 30 days</option>
+    </select>
+    <button type="submit">Shorten</button>
+  </form>
+
+  <h2>Your links</h2>
+  {% if links %}
+  <table>
+    <tr><th>Short link</th><th>Original</th><th>Clicks</th><th>Expires in</th><th></th></tr>
+    {% for l in links %}
+    <tr>
+      <td><a href="{{ l.short }}" target="_blank">{{ l.short }}</a></td>
+      <td class="long" title="{{ l.url }}">{{ l.url }}</td>
+      <td class="clicks">{{ l.clicks }}</td>
+      <td>{{ l.expires }}</td>
+      <td>
+        <a href="{{ url_for('stats', code=l.code) }}">Stats</a>
+        <form method="post" action="{{ url_for('delete', code=l.code) }}" style="display:inline"
+              onsubmit="return confirm('Delete this link?')">
+          <button class="danger" type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+    <p class="empty">No links yet. Create your first one above.</p>
+  {% endif %}
+{% endblock %}

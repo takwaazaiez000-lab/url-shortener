@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Stats - {{ code }}{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('index') }}">&larr; Back to all links</a></p>
+  <h2>Stats for <a href="{{ short }}" target="_blank">{{ short }}</a></h2>
+  <p class="muted">Points to: {{ url }}</p>
+
+  <div class="cards">
+    <div class="card"><b>{{ clicks }}</b>Total clicks</div>
+    <div class="card"><b>{{ created }}</b>Created</div>
+    <div class="card"><b>{{ expires }}</b>Expires in</div>
+  </div>
+
+  <h3>Clicks per day (last 14 days)</h3>
+  <canvas id="chart" height="110"></canvas>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    new Chart(document.getElementById("chart"), {
+      type: "bar",
+      data: {
+        labels: {{ labels|tojson }},
+        datasets: [{ label: "Clicks", data: {{ values|tojson }}, backgroundColor: "#2563eb" }]
+      },
+      options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  </script>
+{% endblock %}

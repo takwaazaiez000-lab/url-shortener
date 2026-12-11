@@ -1,0 +1,79 @@
+# URL Shortener
+
+A simple URL shortener built with **Flask** and **Redis**. Paste a long link, get a short one, and track how many times it is clicked.
+
+![Home page](screenshots/home.png)
+
+## Features
+
+- Shorten any `http` / `https` link
+- Custom aliases (e.g. `/my-cv`)
+- Links that expire automatically (1 hour, 1 day, 7 days, 30 days, or never)
+- Click counter for every link
+- Stats page with a clicks-per-day chart (last 14 days)
+- Delete links
+- Runs with one command using Docker Compose
+
+![Stats page](screenshots/stats.png)
+
+## Tech stack
+
+- **Backend:** Python, Flask
+- **Database / cache:** Redis
+- **Frontend:** HTML, CSS, Jinja templates, Chart.js
+- **DevOps:** Docker, Docker Compose, Gunicorn
+
+## Run with Docker Compose
+
+```bash
+docker compose up --build
+```
+
+Then open http://127.0.0.1:5001
+
+## Run locally
+
+You need Python 3 and a Redis server (for example: `docker run -d -p 6379:6379 redis`).
+
+```bash
+python3 -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+```
+
+Then open http://127.0.0.1:5001
+
+## How it works
+
+| Redis key | Type | Purpose |
+|-----------|------|---------|
+| `link:<code>` | Hash | Original URL, total clicks, creation time (TTL = expiry) |
+| `daily:<code>` | Hash | Clicks per day, used for the chart |
+| `links` | Sorted set | Ordered list of all codes (newest first) |
+
+- `HSETNX` claims a code atomically, so two links can never share the same code.
+- `HINCRBY` increments counters atomically, so simultaneous clicks are not lost.
+- `EXPIRE` lets Redis delete expired links automatically.
+- Redirects use **HTTP 302** (temporary) so browsers do not cache them and every click is counted.
+
+## Project structure
+
+```
+url-shortener/
+├── app.py
+├── requirements.txt
+├── Dockerfile
+├── docker-compose.yml
+└── templates/
+    ├── base.html
+    ├── index.html
+    └── stats.html
+```
+
+## Ideas for next steps
+
+- QR code for each link
+- Rate limiting
+- Automated tests with pytest
+- Deployment to a cloud host
