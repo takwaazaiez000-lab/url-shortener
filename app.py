@@ -50,8 +50,11 @@ def is_rate_limited():
 
 def is_valid_url(url):
     parts = urlparse(url)
-    return parts.scheme in ("http", "https") and bool(parts.netloc)
-
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        return False
+    host = parts.hostname or ""
+    # no spaces, and the host must look like a domain (or be localhost)
+    return " " not in url and ("." in host or host == "localhost")
 
 def human_ttl(seconds):
     """Turn Redis TTL (seconds) into a short readable text."""
