@@ -2,8 +2,11 @@
 {% block title %}Stats - {{ code }}{% endblock %}
 {% block content %}
   <p><a href="{{ url_for('index') }}">&larr; Back to all links</a></p>
-  <h2>Stats for <a href="{{ short }}" target="_blank">{{ short }}</a></h2>
-  <p class="muted">Points to: {{ url }}</p>
+
+  <section class="panel">
+    <h2>Stats for <a href="{{ short }}" target="_blank">{{ short }}</a></h2>
+    <p class="muted" style="margin:0">Points to: {{ url }}</p>
+  </section>
 
   <div class="cards">
     <div class="card"><b>{{ clicks }}</b>Total clicks</div>
@@ -11,17 +14,25 @@
     <div class="card"><b>{{ expires }}</b>Expires in</div>
   </div>
 
-  <h3>QR code</h3>
-  <img src="{{ url_for('qr', code=code) }}" alt="QR code for {{ short }}" width="180">
-  <p><a href="{{ url_for('qr', code=code) }}" download="qr-{{ code }}.svg">Download QR code (SVG)</a></p>
+  <section class="panel">
+    <h3>QR code</h3>
+    <div class="qr">
+      <img src="{{ url_for('qr', code=code) }}" alt="QR code for {{ short }}" width="160">
+      <a href="{{ url_for('qr', code=code) }}" download="qr-{{ code }}.svg">Download QR code (SVG)</a>
+    </div>
+  </section>
 
-  <h3>Clicks per day (last 14 days)</h3>
-  <canvas id="chart" height="110"
-          data-labels='{{ labels|tojson }}'
-          data-values='{{ values|tojson }}'></canvas>
+  <section class="panel">
+    <h3>Clicks per day (last 14 days)</h3>
+    <canvas id="chart" height="110"
+            data-labels='{{ labels|tojson }}'
+            data-values='{{ values|tojson }}'></canvas>
+  </section>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script>
+    const css = getComputedStyle(document.documentElement);
+    Chart.defaults.color = css.getPropertyValue("--muted").trim();
     const canvas = document.getElementById("chart");
     new Chart(canvas, {
       type: "bar",
@@ -30,7 +41,8 @@
         datasets: [{
           label: "Clicks",
           data: JSON.parse(canvas.dataset.values),
-          backgroundColor: "#2563eb"
+          backgroundColor: css.getPropertyValue("--accent").trim(),
+          borderRadius: 6
         }]
       },
       options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }

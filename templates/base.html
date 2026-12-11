@@ -3,35 +3,118 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}URL Shortener{% endblock %}</title>
+  <title>{% block title %}Shorty - URL Shortener{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3ES%3C/text%3E%3C/svg%3E">
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #222; }
-    h1 { margin-bottom: .25rem; }
-    h1 a { color: inherit; text-decoration: none; }
-    form.create { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0; }
-    input[type=text], select { padding: .6rem; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
-    input[name=url] { flex: 1 1 100%; }
-    input[name=alias] { flex: 1; }
-    button { padding: .6rem 1.1rem; border: 0; border-radius: 6px; background: #2563eb; color: #fff; font-size: 1rem; cursor: pointer; }
-    button:hover { background: #1d4ed8; }
-    button.danger { background: #dc2626; padding: .3rem .7rem; font-size: .85rem; }
-    button.danger:hover { background: #b91c1c; }
-    .flash { background: #eef6ff; border: 1px solid #bcd7ff; padding: .6rem .8rem; border-radius: 6px; margin-bottom: 1rem; }
+    :root {
+      --bg: #f4f5fb; --panel: #ffffff; --text: #1f2937; --muted: #6b7280;
+      --border: #e5e7eb; --accent: #4f46e5; --accent-hover: #4338ca;
+      --accent-soft: #eef2ff; --on-accent: #ffffff;
+      --danger: #dc2626; --danger-soft: #fee2e2;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1220; --panel: #181c2f; --text: #e5e7f0; --muted: #9aa0b5;
+        --border: #2a2f47; --accent: #818cf8; --accent-hover: #a5b4fc;
+        --accent-soft: #23284a; --on-accent: #111827;
+        --danger: #f87171; --danger-soft: #3b1d24;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+           font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 0 1rem 3rem; }
+
+    /* header */
+    .hero { text-align: center; padding: 2.5rem 1rem 1.5rem; }
+    .brand { display: inline-flex; align-items: center; gap: .75rem; color: inherit; }
+    .brand:hover { text-decoration: none; }
+    .logo { width: 44px; height: 44px; border-radius: 12px; background: var(--accent);
+            display: grid; place-items: center; }
+    .logo svg { width: 24px; height: 24px; stroke: var(--on-accent); fill: none;
+                stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .hero h1 { margin: 0; font-size: 2rem; letter-spacing: -0.02em; }
+    .tagline { color: var(--muted); margin: .5rem 0 0; }
+
+    /* panels */
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+             padding: 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+    .panel h2, .panel h3 { margin: 0 0 1rem; font-size: 1.1rem; }
+
+    /* form */
+    .create { display: grid; grid-template-columns: 1fr 1fr auto; gap: .6rem; }
+    .create .full { grid-column: 1 / -1; }
+    input[type=text], select { width: 100%; padding: .7rem .8rem; font-size: 1rem; color: var(--text);
+            background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+    input[type=text]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    button { padding: .7rem 1.2rem; font-size: 1rem; font-weight: 600; border: 0; border-radius: 10px;
+             background: var(--accent); color: var(--on-accent); cursor: pointer; }
+    button:hover { background: var(--accent-hover); }
+    button.small { padding: .3rem .7rem; font-size: .8rem; border-radius: 8px; }
+    button.ghost { background: var(--accent-soft); color: var(--accent); }
+    button.ghost:hover { background: var(--border); }
+    button.danger { background: var(--danger-soft); color: var(--danger); }
+    button.danger:hover { background: var(--danger); color: #fff; }
+
+    .flash { background: var(--accent-soft); border: 1px solid var(--accent); color: var(--text);
+             padding: .75rem 1rem; border-radius: 10px; margin-bottom: 1rem; word-break: break-all; }
+
+    /* table */
+    .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: .6rem .4rem; border-bottom: 1px solid #eee; }
-    td.long { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #666; }
-    .clicks { font-variant-numeric: tabular-nums; font-weight: 600; }
-    .empty, .muted { color: #888; }
-    .cards { display: flex; gap: 1rem; margin: 1rem 0; flex-wrap: wrap; }
-    .card { border: 1px solid #eee; border-radius: 8px; padding: .8rem 1.2rem; }
-    .card b { display: block; font-size: 1.4rem; }
+    th { text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em;
+         color: var(--muted); padding: .5rem .6rem; border-bottom: 1px solid var(--border); }
+    td { padding: .8rem .6rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: var(--accent-soft); }
+    td.long { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+    .badge { display: inline-block; min-width: 2.2rem; text-align: center; padding: .15rem .6rem;
+             border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .actions { display: flex; gap: .4rem; align-items: center; white-space: nowrap; }
+    .actions form { margin: 0; }
+
+    .empty, .muted { color: var(--muted); }
+    .empty { text-align: center; padding: 1.5rem 0; margin: 0; }
+
+    /* stats page */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.25rem; color: var(--muted); }
+    .card b { display: block; font-size: 1.4rem; color: var(--text); }
+    .qr { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+    .qr img { background: #fff; padding: .5rem; border-radius: 10px; border: 1px solid var(--border); }
+
+    footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 1rem; }
+
+    @media (max-width: 640px) {
+      .create { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 1.6rem; }
+    }
   </style>
 </head>
 <body>
-  <h1><a href="{{ url_for('index') }}">URL Shortener</a></h1>
-  {% with messages = get_flashed_messages() %}
-    {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
-  {% endwith %}
-  {% block content %}{% endblock %}
+  <header class="hero">
+    <a class="brand" href="{{ url_for('index') }}">
+      <span class="logo">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+      </span>
+      <h1>Shorty</h1>
+    </a>
+    <p class="tagline">Short links, QR codes and click stats.</p>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages() %}
+      {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>Built with Flask and Redis</footer>
 </body>
 </html>
