@@ -11,16 +11,27 @@
     <div class="card"><b>{{ expires }}</b>Expires in</div>
   </div>
 
+  <h3>QR code</h3>
+  <img src="{{ url_for('qr', code=code) }}" alt="QR code for {{ short }}" width="180">
+  <p><a href="{{ url_for('qr', code=code) }}" download="qr-{{ code }}.svg">Download QR code (SVG)</a></p>
+
   <h3>Clicks per day (last 14 days)</h3>
-  <canvas id="chart" height="110"></canvas>
+  <canvas id="chart" height="110"
+          data-labels='{{ labels|tojson }}'
+          data-values='{{ values|tojson }}'></canvas>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script>
-    new Chart(document.getElementById("chart"), {
+    const canvas = document.getElementById("chart");
+    new Chart(canvas, {
       type: "bar",
       data: {
-        labels: {{ labels|tojson }},
-        datasets: [{ label: "Clicks", data: {{ values|tojson }}, backgroundColor: "#2563eb" }]
+        labels: JSON.parse(canvas.dataset.labels),
+        datasets: [{
+          label: "Clicks",
+          data: JSON.parse(canvas.dataset.values),
+          backgroundColor: "#2563eb"
+        }]
       },
       options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
     });

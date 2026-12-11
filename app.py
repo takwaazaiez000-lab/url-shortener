@@ -1,3 +1,4 @@
+import io
 import os
 import random
 import re
@@ -7,7 +8,8 @@ from datetime import date, datetime, timedelta
 from urllib.parse import urlparse
 
 import redis
-from flask import Flask, abort, flash, redirect, render_template, request, url_for
+import segno
+from flask import Flask, Response, abort, flash, redirect, render_template, request, url_for
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "change-me")
@@ -30,8 +32,22 @@ EXPIRY_CHOICES = {
     "30d": 30 * 86400,
 }
 
+# Rate limit: max links one IP address can create per time window
+RATE_LIMIT = 10
+RATE_WINDOW = 60  # seconds
+
 
 # ---------- helpers ----------
+def is_rate_limited():
+    """Count this request for the visitor's IP; True if over the limit."""
+    key = f"rate:create:{request.remote_addr}"
+    pipe = r.pipeline()
+    pipe.incr(key)
+    pipe.expire(key, RATE_WINDOW, nx=True)  # start the timer only on the first request
+    count, _ = pipe.execute()
+    return count > RATE_LIMIT
+
+
 def is_valid_url(url):
     parts = urlparse(url)
     return parts.scheme in ("http", "https") and bool(parts.netloc)
@@ -52,6 +68,9 @@ def human_ttl(seconds):
 @app.route("/", methods=["GET", "POST"])
 def index():
     if request.method == "POST":
+        if is_rate_limited():
+            abort(429)
+
         url = request.form.get("url", "").strip()
         alias = request.form.get("alias", "").strip()
         ttl = EXPIRY_CHOICES.get(request.form.get("expiry", "never"))
@@ -135,6 +154,16 @@ def stats(code):
     )
 
 
+@app.route("/qr/<code>")
+def qr(code):
+    if not r.exists(f"link:{code}"):
+        abort(404)
+    short = request.host_url + code
+    buf = io.BytesIO()
+    segno.make(short, error="m").save(buf, kind="svg", scale=8, border=2)
+    return Response(buf.getvalue(), mimetype="image/svg+xml")
+
+
 @app.post("/delete/<code>")
 def delete(code):
     r.delete(f"link:{code}", f"daily:{code}")
@@ -162,6 +191,11 @@ def go(code):
 
     # 302 = temporary redirect, so every click reaches the server and is counted
     return redirect(url, code=302)
+
+
+@app.errorhandler(429)
+def too_many_requests(_):
+    return "Too many requests. Please wait a minute and try again.", 429
 
 
 @app.errorhandler(404)
